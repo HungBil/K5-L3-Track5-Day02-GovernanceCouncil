@@ -22,8 +22,9 @@ Các nguồn ghi kết cục sau thời điểm dừng của mỗi ca được �
 
 - FTC, 2011–2012: phân tích lệnh đồng thuận (https://www.ftc.gov/sites/default/files/documents/cases/2011/11/111129facebookanal.pdf), thư phê duyệt lệnh cuối cùng (https://www.ftc.gov/sites/default/files/documents/cases/2012/08/120810facebookcmbltrs.pdf)
 - FTC, 7/2019: thông cáo và lệnh dàn xếp (đọc sau buổi học) (https://www.ftc.gov/node/48317); khiếu nại Kogan và Nix (https://www.ftc.gov/system/files/documents/cases/182_3106_and_182_3107_complaint.pdf); phân tích lệnh (https://www.ftc.gov/system/files/documents/cases/182_3107_kogan_nix_analysis.pdf)
+- FTC, 12/2019: kết luận về Cambridge Analytica (https://www.ftc.gov/news-events/news/press-releases/2019/12/ftc-issues-opinion-order-against-cambridge-analytica-deceiving-consumers-about-collection-facebook)
 - SEC, 24/7/2019: thông cáo dàn xếp (đọc sau buổi học) (https://www.sec.gov/newsroom/press-releases/2019-140)
 - The Guardian, 11/12/2015: bài báo đầu tiên (https://www.theguardian.com/us-news/2015/dec/11/senator-ted-cruz-president-campaign-facebook-user-data)
 - Facebook, 3/2018: Suspending Cambridge Analytica and SCL Group (https://about.fb.com/news/2018/03/suspending-cambridge-analytica/)
 - TechCrunch, 4/2018: con số 87 triệu (https://techcrunch.com/2018/04/04/cambridge-analytica-87-million/)
-- TechCrunch, 3/2018 (https://techcrunch.com/2018/03/16/facebook-suspends-cambridge-analytica-the-data-analysis-firm-that-worked-for-the-trump-campaign); TechRepublic (https://www.techrepublic.com/de/article/facebook-data-privacy-scandal-a-cheat-sheet/); CBS News, 12/2019 (https://www.cbsnews.com/news/ftc-finds-cambridge-analytica-deceived-facebook-users-2019-12-06)
+- TechCrunch, 3/2018 (https://techcrunch.com/2018/03/16/facebook-suspends-cambridge-analytica-the-data-analysis-firm-that-worked-for-the-trump-campaign); TechRepublic (https://www.techrepublic.com/de/article/facebook-data-privacy-scandal-a-cheat-sheet/)
