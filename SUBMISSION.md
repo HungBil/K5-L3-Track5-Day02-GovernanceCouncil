@@ -22,6 +22,8 @@ python -c "import labkit as L; raise SystemExit(0 if L.check_submission('.') els
 
 Lệnh dùng Python, không cần cài thêm thư viện. Kết quả tự kiểm phản ánh hình thức bài. Giảng viên chấm nội dung theo [Rubric](RUBRIC.md).
 
+Biên bản chép bằng nút "Chép Markdown" hoặc "Tải file .md" của trang lab (bản trong repo hoặc bản trên LMS) đều đọc được, không cần chép lại sang `_mau.md`. Ngày xem lại phải là một ngày có thật, ví dụ `15/3/2027` hoặc `2027-03-15`, không ghi "sau 3 tháng".
+
 Mỗi thành viên tự gửi **cùng link repo nhóm** từ tài khoản LMS của mình ở mục nộp bài do giảng viên hoặc Key Coach thông báo. PR là nơi nhóm gửi bốn tệp chung. [Quy ước nộp bài nhóm](https://docs.google.com/document/d/1B8_fm3z2rF3puF3ehDucY5ZThoDqWEu2QV7tPaaq13g/edit).
 
 ## Bài cá nhân
