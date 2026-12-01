@@ -1,10 +1,11 @@
 """Kiểm tra bài Ngày 2 của nhóm trước khi mở pull request.
 
 Chỉ kiểm hình thức và các quy tắc ghi biên bản (đủ tệp, đã điền, đúng một người ký...).
-Đúng tầng, đúng người hay chưa do giảng viên chấm theo ``Rubric.md``.
+Đúng tầng, đúng người hay chưa do giảng viên chấm theo ``RUBRIC.md``.
 """
 from __future__ import annotations
 
+from datetime import date
 import re
 from pathlib import Path
 
@@ -26,7 +27,7 @@ VAGUE = (
 )
 
 _FIELD = re.compile(r"^\s*[-*]\s*\**([^:*]+?)\**\s*:\s*(.*)$")
-_PATH = re.compile(r"[\w.\-]+/[\w.\-/]+\.\w+")
+_PATH = re.compile(r"\]\(([^)]+)\)|\x60([^\x60]+)\x60|(?<!\S)([\w./-]+\.\w+)")
 
 
 def _fields(text: str) -> dict[str, str]:
@@ -53,6 +54,21 @@ def _items(block: str) -> list[str]:
 
 def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", s.strip().lower())
+
+
+def _valid_review_date(value: str) -> bool:
+    """Chấp nhận ngày ISO hoặc ngày/tháng/năm, kiểm tra ngày có thật."""
+    if local := re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", value):
+        day, month, year = map(int, local.groups())
+    elif iso := re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", value):
+        year, month, day = map(int, iso.groups())
+    else:
+        return False
+    try:
+        date(year, month, day)
+    except ValueError:
+        return False
+    return True
 
 
 def _check_minutes(path: Path, warn: list[str]) -> tuple[bool, str]:
@@ -95,8 +111,8 @@ def _check_minutes(path: Path, warn: list[str]) -> tuple[bool, str]:
         bad("trả lại hoặc từ chối cần ghi điều kiện mở lại hồ sơ")
 
     review = f.get("ngày xem lại", "")
-    if review and review != "…" and not re.search(r"\d{1,2}/\d{1,2}(/\d{2,4})?", review):
-        bad(f"'Ngày xem lại' phải là một ngày cụ thể, đang ghi: '{review}'")
+    if review and review != "…" and not _valid_review_date(review):
+        bad(f"'Ngày xem lại' phải là ngày hợp lệ theo YYYY-MM-DD hoặc D/M/YYYY, đang ghi: '{review}'")
 
     low_text = text.lower()
     for word in VAGUE:
@@ -107,13 +123,18 @@ def _check_minutes(path: Path, warn: list[str]) -> tuple[bool, str]:
 
 def _rows(text: str) -> list[list[str]]:
     """Các dòng của bảng Markdown đầu tiên có cột 'DE'."""
-    lines = [ln for ln in text.splitlines() if ln.strip().startswith("|")]
-    rows = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in lines]
-    for i, r in enumerate(rows):
-        if "DE" in r and "TGĐ" in r:
-            body = [x for x in rows[i + 1:] if not set("".join(x)) <= set("-: ")]
-            return [r] + [x for x in body if len(x) == len(r)]
-    return []
+    table: list[list[str]] = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("|"):
+            if table and "DE" in table[0] and "TGĐ" in table[0]:
+                break
+            table.clear()
+            continue
+        table.append([cell.strip() for cell in line[1:].removesuffix("|").split("|")])
+    if not table or "DE" not in table[0] or "TGĐ" not in table[0]:
+        return []
+    return [table[0]] + [r for r in table[1:] if not set("".join(r)) <= set("-: ")]
 
 
 def _check_raci(path: Path) -> bool:
@@ -125,10 +146,20 @@ def _check_raci(path: Path) -> bool:
     de = head.index("DE")
     for r in rows[1:]:
         name = r[0]
+        if len(r) != len(head):
+            ok = False
+            print(f"  [LỖI] RACI '{name}': số cột phải khớp với bảng mẫu")
+            continue
+        marks = [c.upper() for c in r[1:]]
         if not name or name == "…":
+            if any(marks):
+                ok = False
+                print(f"  [LỖI] {path.name}: có dòng RACI chưa ghi tên quyết định")
             continue
         counted += 1
-        marks = [c.upper() for c in r[1:]]
+        if any(mark not in ("", "R", "A", "C", "I") for mark in marks):
+            ok = False
+            print(f"  [LỖI] RACI '{name}': mỗi ô chỉ dùng R, A, C, I hoặc để trống")
         n_a = marks.count("A")
         if n_a != 1:
             ok = False
@@ -142,21 +173,42 @@ def _check_raci(path: Path) -> bool:
     return ok
 
 
-def _check_maturity(path: Path) -> bool:
+def _has_evidence(proof: str, root: Path) -> bool:
+    """Tìm ít nhất một đường dẫn tới tệp có thật trong repo."""
+    for match in _PATH.finditer(proof):
+        ref = next(part for part in match.groups() if part is not None)
+        ref = ref.strip().strip("<>").split("#", 1)[0]
+        relative = Path(ref)
+        if not ref or relative.is_absolute() or relative.drive or ".." in relative.parts:
+            continue
+        target = (root / relative).resolve()
+        if target.is_relative_to(root) and target.is_file():
+            return True
+    return False
+
+
+def _check_maturity(path: Path, root: Path) -> bool:
     ok = True
-    for ln in path.read_text(encoding="utf-8").splitlines():
-        cells = [c.strip() for c in ln.strip().strip("|").split("|")]
-        if not ln.strip().startswith("|") or len(cells) < 4 or not re.fullmatch(r"\S.*", cells[1] or "x"):
+    dimensions: set[str] = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip().startswith("|"):
             continue
-        dim, score, proof = cells[0], cells[1], cells[2]
-        if score in ("Điểm (1–5)", "…") or set(score) <= set("-: "):
+        cells = [c.strip() for c in line.strip()[1:].removesuffix("|").split("|")]
+        if len(cells) < 4:
             continue
+        dim, score, proof = cells[:3]
+        if score == "Điểm (1–5)" or set("".join(cells)) <= set("-: "):
+            continue
+        dimensions.add(_norm(dim))
         if not re.fullmatch(r"[1-5]", score):
             ok = False
             print(f"  [LỖI] mức trưởng thành '{dim}': điểm phải là số 1–5, đang ghi '{score}'")
-        elif int(score) >= 2 and not _PATH.search(proof):
+        elif int(score) >= 2 and not _has_evidence(proof, root):
             ok = False
-            print(f"  [LỖI] mức trưởng thành '{dim}': điểm {score} cần bằng chứng là đường dẫn file")
+            print(f"  [LỖI] mức trưởng thành '{dim}': điểm {score} cần đường dẫn tới một file có thật trong repo")
+    if len(dimensions - {""}) != 6:
+        ok = False
+        print("  [LỖI] bảng mức trưởng thành phải có đủ 6 chiều")
     return ok
 
 
@@ -172,11 +224,11 @@ def check_submission(root: str | Path = ".") -> bool:
     Returns:
         True nếu sẵn sàng nộp.
     """
-    root = Path(root)
+    root = Path(root).resolve()
     ok, warn, signers = True, [], []
     files: list[Path] = []
     for pattern in REQUIRED:
-        hits = sorted(p for p in root.glob(pattern) if not p.name.startswith("_"))
+        hits = sorted(p for p in root.glob(pattern) if p.is_file() and not p.name.startswith("_"))
         print(f"  [{'OK' if hits else 'THIẾU'}] {pattern}")
         ok &= bool(hits)
         files += hits[:1]
@@ -196,7 +248,7 @@ def check_submission(root: str | Path = ".") -> bool:
         elif p.name == "lab-hoi-dong.md":
             ok &= _check_raci(p)
         elif p.name == "muc-truong-thanh.md":
-            ok &= _check_maturity(p)
+            ok &= _check_maturity(p, root)
 
     if len(signers) == 2 and signers[0] and signers[0] == signers[1]:
         warn.append("hai phần cùng một người ký: xem lại hai phần có cùng tầng thật không")
