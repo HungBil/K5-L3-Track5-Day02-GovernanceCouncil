@@ -94,6 +94,8 @@ python -c "import labkit as L; L.check_submission('.')"
 
 In `Sẵn sàng nộp` là đủ hình thức. Đúng tầng, đúng người do giảng viên chấm.
 
+Biên bản và file RACI chép nguyên từ nút "Chép Markdown" hoặc "Tải file .md" của trang lab là đọc được, không cần đổi sang `_mau.md`. Riêng "Xem lại khi nào" phải ghi một ngày cụ thể, ví dụ `15/3/2027`, không ghi "sau 3 tháng".
+
 **Bài về nhà trước Ngày 3:** xem [handout 07](docs/handouts/07-tu-cham-capstone.md#bài-về-nhà-trước-ngày-3).
 
 ## Bản đồ repo

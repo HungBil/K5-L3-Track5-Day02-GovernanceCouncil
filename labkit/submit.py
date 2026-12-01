@@ -25,17 +25,34 @@ VAGUE = (
     "đảm bảo chất lượng", "khi cần", "phù hợp",
 )
 
-_FIELD = re.compile(r"^\s*[-*]\s*\**([^:*]+?)\**\s*:\s*(.*)$")
+#: Tên trường do trang lab xuất ra, quy về tên trường trong ``_mau.md``.
+ALIASES = {
+    "tầng quyết định": "tầng",
+    "người quyết (a)": "a",
+    "hỏi ý kiến trước (c)": "c",
+    "báo sau (i)": "i",
+    "xem lại khi nào": "ngày xem lại",
+}
+
+_FIELD = re.compile(r"^\s*[-*]\s*\**([^:*]+?)\**\s*:\s*\**\s*(.*)$")
 _PATH = re.compile(r"[\w.\-]+/[\w.\-/]+\.\w+")
 
 
 def _fields(text: str) -> dict[str, str]:
-    """Đọc các dòng ``- Tên trường: giá trị`` ở đầu biên bản."""
+    """Đọc các dòng ``- Tên trường: giá trị`` (mẫu repo) hoặc ``**Tên trường:** giá trị`` (trang lab)."""
     out: dict[str, str] = {}
     for line in text.splitlines():
         m = _FIELD.match(line)
         if m:
-            out.setdefault(m.group(1).strip().lower(), m.group(2).strip())
+            key = m.group(1).strip().lower()
+            out.setdefault(ALIASES.get(key, key), m.group(2).strip())
+    if not out.get("kết quả"):
+        # Trang lab ghi kết quả ở đầu dòng "Quyết định: Chấp thuận có điều kiện. …"
+        decision = out.get("quyết định", "")
+        for outcome in sorted(OUTCOMES, key=len, reverse=True):
+            if decision.startswith(outcome):
+                out["kết quả"] = outcome
+                break
     return out
 
 
@@ -49,6 +66,16 @@ def _items(block: str) -> list[str]:
     """Các mục đánh số ``1. …`` đã điền trong một khối."""
     found = re.findall(r"^\s*\d+[.)]\s*(.+)$", block, re.M)
     return [x.strip() for x in found if x.strip() and x.strip() != "…"]
+
+
+def _conditions(text: str) -> list[str]:
+    """Điều kiện: mục ``## Điều kiện`` đánh số (mẫu repo) hoặc gạch đầu dòng sau ``**Điều kiện:**`` (trang lab)."""
+    found = _items(_section(text, "Điều kiện"))
+    if found:
+        return found
+    m = re.search(r"^\*\*Điều kiện:\*\*\s*$(.*?)(?=^\*\*[^*\n]+:\*\*|^#|\Z)", text, re.M | re.S)
+    bullets = re.findall(r"^\s*[-*]\s+(.+)$", m.group(1), re.M) if m else []
+    return [b.strip() for b in bullets if b.strip().lower() not in ("không", "…", "")]
 
 
 def _norm(s: str) -> str:
@@ -88,7 +115,7 @@ def _check_minutes(path: Path, warn: list[str]) -> tuple[bool, str]:
     outcome = f.get("kết quả", "")
     if outcome and outcome != "…" and outcome not in OUTCOMES:
         bad(f"'Kết quả' phải là một trong: {', '.join(OUTCOMES)}")
-    conds = _items(_section(text, "Điều kiện"))
+    conds = _conditions(text)
     if outcome == "Chấp thuận có điều kiện" and len(conds) < 2:
         bad("chấp thuận có điều kiện cần ít nhất 2 điều kiện kiểm tra được")
     if outcome in ("Trả lại hồ sơ", "Từ chối") and not conds:
